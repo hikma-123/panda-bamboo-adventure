@@ -1,0 +1,7 @@
+# Files Git should not track (see concepts/1-version-control/README.md)
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
+*.log
+*.zip
