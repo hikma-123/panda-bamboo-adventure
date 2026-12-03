@@ -12,10 +12,10 @@ Upgraded from *Panda Puzzle Adventure – Enterprise Edition*. The original was 
 
 | Option | Steps |
 |---|---|
-| **Recommended (VS Code Live Server)** | Open the folder in VS Code → right-click `index.html` → *Open with Live Server*. |
+| **Recommended (VS Code Live Server)** | Open the folder in VS Code → right-click the root `index.html` (or `html/index.html`) → *Open with Live Server*. |
 | Python | In the folder: `python -m http.server 8000` → open <http://localhost:8000>. |
-| Double-click | Open `index.html` directly. Works because the scripts are plain (non-module) files. If your browser blocks the API request from a `file://` page, use one of the options above. |
-| Single file | `panda-bamboo-adventure-single-file.html` has all the CSS and JS inlined. Copy that one file anywhere and open it. |
+| Double-click | Open the root `index.html` (it opens `html/index.html`). Works because the scripts are plain (non-module) files. If your browser blocks the API request from a `file://` page, use one of the options above. |
+| Single file | `panda-bamboo-adventure-file.html` (in the repository root) has all the CSS and JS inlined. Copy that one file anywhere and open it. |
 
 You need an internet connection, because every puzzle comes live from the API.
 
@@ -28,38 +28,49 @@ M for music · N for sound effects · digits 0–9 + Enter in the puzzle window.
 
 ## 2. Project structure
 
+The project is split into **HTML**, **CSS**, the **4 concepts** and the rest of the game code.
+Every concept folder has a `README.md` in simple words, and every concept file starts with an **"IN SIMPLE WORDS"** box.
+
 ```
 panda-bamboo-adventure/
-├── index.html                 Page structure: canvas, HUD, menus, overlays, challenge modal
-├── css/style.css              All styling (gaming UI, mascot moods, responsive layout)
-└── js/
-    ├── core/
-    │   ├── eventBus.js        Publish/subscribe EventBus (event-driven backbone)
-    │   └── storage.js         Cookies, localStorage, per-player ProgressStore, UNLOCK_RULES
-    ├── services/
-    │   ├── bananaApi.js       University Banana API client (no visual code)
-    │   ├── apiLog.js          Request log & analytics (observer of api:* events)
-    │   ├── authService.js     Virtual identity: register/login, salted SHA-256, sessions
-    │   ├── telemetry.js       API & gameplay telemetry (observer)
-    │   └── audio.js           Procedural music + SFX (Web Audio API, no audio files)
-    ├── game/
-    │   ├── levels.js          3 level designs, challenge stages, achievements, level generator
-    │   ├── pandaRenderer.js   Full-body animated panda (canvas)
-    │   ├── environment.js     3 themed worlds: parallax, lighting, terrain, props, particles
-    │   ├── input.js           Keyboard & touch input
-    │   └── engine.js          Game loop, physics, collisions, state machine
-    ├── ui/
-    │   ├── icons.js           SVG icon set (replaces the emoji icons)
-    │   ├── mascot.js          Full-body SVG panda mascot with moods
-    │   ├── pandaSkin.js       Bananas → pandas on the API puzzle image (visual layer)
-    │   ├── challenge.js       Banana API Challenge interface & flow
-    │   ├── screens.js         Title, locations, HUD, overlays, unlock animation, auth UI
-    │   ├── lab.js             Banana API Lab: architecture, playground, pipeline, log, charts
-    │   └── diagnostics.js     In-browser automated tests
-    └── main.js                Bootstrap & orchestration (navigation, rewards, unlocks)
+├── index.html                      ▶ START HERE – opens html/index.html
+├── README.md                       This file
+├── .gitignore                      Files Git should not track
+├── panda-bamboo-adventure-file.html   Everything in one file (copy anywhere and open)
+│
+├── html/                           ── HTML (page structure) ──
+│   └── index.html                  Canvas, HUD, menus, overlays, challenge window
+│
+├── css/                            ── CSS (design) ──
+│   └── style.css                   Gaming UI, mascot moods, responsive layout
+│
+├── concepts/                       ── THE 4 CONCEPTS ──
+│   ├── README.md                   Overview: how the 4 concepts work together
+│   ├── 1-version-control/
+│   │   ├── README.md               Git, commits, branches, commit messages
+│   │   └── CHANGELOG.md            Version history v1.0 → v2.1
+│   ├── 2-event-driven-programming/
+│   │   ├── README.md
+│   │   ├── eventBus.js             Publish/subscribe "notice board" for the whole game
+│   │   ├── input.js                Keyboard & touch events
+│   │   └── telemetry.js            Observer: listens to events and records stats
+│   ├── 3-interoperability/
+│   │   ├── README.md
+│   │   ├── bananaApi.js            University Banana API client (HTTPS + JSON)
+│   │   └── apiLog.js               Log of every API request & reply
+│   └── 4-virtual-identity/
+│       ├── README.md
+│       ├── authService.js          Register / login, salted SHA-256, sessions
+│       └── storage.js              Cookies, localStorage, per-player save game
+│
+└── js/                             ── REST OF THE GAME ──
+    ├── game/                       levels.js, pandaRenderer.js, environment.js, engine.js
+    ├── ui/                         icons, mascot, pandaSkin, challenge, screens, lab, diagnostics
+    ├── services/audio.js           Music and sound effects
+    └── main.js                     Starts and connects everything
 ```
 
-The scripts load in this order: core → services → game → ui → main.
+The scripts load in this order (see the bottom of `html/index.html`): concepts (event bus, storage, API, identity) → services → game → ui → main.
 
 ---
 
@@ -67,7 +78,7 @@ The scripts load in this order: core → services → game → ui → main.
 
 | Requirement | Where / how |
 |---|---|
-| Real endpoint preserved | `BananaApiClient.BASE_URL = "https://marcconrad.com/uob/banana/api.php"`, requested with `?out=json` (`js/services/bananaApi.js`). |
+| Real endpoint preserved | `BananaApiClient.BASE_URL = "https://marcconrad.com/uob/banana/api.php"`, requested with `?out=json` (`concepts/3-interoperability/bananaApi.js`). |
 | No fake puzzles | The original **offline fallback that generated fake puzzles has been removed.** If the API fails, the player sees an error panel with **Fetch New Puzzle** (retry). The game never invents a question. |
 | No hard-coded answers | The answer is checked with `BananaApiClient.checkAnswer(puzzle, answer)` against the API's own `solution` field. |
 | Fresh puzzle every time | Every challenge, every round and every retry makes a new GET request. Any request still in flight is cancelled with `AbortController`. |
@@ -75,7 +86,7 @@ The scripts load in this order: core → services → game → ui → main.
 | Data shown unchanged | The `question` image URL from the response goes straight into `<img src>`. Only the frame around it is styled. |
 | Clearly highlighted | A gold **LIVE · University Banana API** banner in the challenge window shows the exact request URL, HTTP status, round-trip time and request number. The HUD has an API status lamp (Ready / Requesting / Live · ms / Unreachable). Gate signs read **BANANA API SEAL**. The title screen has a **Banana API Live Demo** button. |
 | Demonstrable | **View API JSON** shows the real request and response. The `solution` is masked until you answer, so it can't be used as a cheat. The **System & Diagnostics** panel has a live API test, RTT and accuracy stats, and a JSON export. |
-| Kept separate from visuals | `bananaApi.js` has no DOM or panda code. `ui/challenge.js` only presents what the API returns. |
+| Kept separate from visuals | `concepts/3-interoperability/bananaApi.js` has no DOM or panda code. `js/ui/challenge.js` only presents what the API returns. |
 | No secrets | The API needs no key, and none is stored. |
 
 ### Challenge progression (implemented by the game – the API has no difficulty levels)
@@ -152,14 +163,14 @@ with something equivalent or better:
 | Original (index.html section) | New location | What changed |
 |---|---|---|
 | CSS block | `css/style.css` | Complete redesign: full-screen canvas with an overlaid HUD (no card-in-card layout or empty areas). Display font Baloo 2 plus Nunito. 3D-style buttons, glowing animated challenge border, mascot mood animations, unlock animation, responsive breakpoints for laptop and phone, and reduced-motion support. |
-| HTML markup | `index.html` | New screens: title, location select, HUD, pause, level complete, game over, unlock animation, completion, challenge modal. The banana/emoji icons were replaced with SVG icons and the SVG panda mascot. |
-| 1. EventBus | `js/core/eventBus.js` | Same `on`/`emit` API, plus `once()`/`off()`. History is kept for the diagnostics log. |
-| 2. CookieStorageRepository | `js/core/storage.js` | Kept unchanged. Added `LocalStore` and `ProgressStore` (per-player save), and declarative `UNLOCK_RULES`. |
-| 3. AuthIdentityService | `js/services/authService.js` | Kept salted SHA-256. Accounts moved from a cookie to localStorage (with automatic migration). The session token is now checked on restore, so a forged cookie is rejected. Usernames are validated. |
-| 4. BananaApiClient | `js/services/bananaApi.js` | Same endpoint and JSON contract. **Fake offline fallback removed.** Added: typed errors, timeout, request cancellation, image preloading, schema validation and a pure `checkAnswer()`. |
-| 5. TelemetryService | `js/services/telemetry.js` | Kept (observer of EventBus). Now also counts API errors and level results. |
+| HTML markup | `html/index.html` | New screens: title, location select, HUD, pause, level complete, game over, unlock animation, completion, challenge modal. The banana/emoji icons were replaced with SVG icons and the SVG panda mascot. |
+| 1. EventBus | `concepts/2-event-driven-programming/eventBus.js` | Same `on`/`emit` API, plus `once()`/`off()`. History is kept for the diagnostics log. |
+| 2. CookieStorageRepository | `concepts/4-virtual-identity/storage.js` | Kept unchanged. Added `LocalStore` and `ProgressStore` (per-player save), and declarative `UNLOCK_RULES`. |
+| 3. AuthIdentityService | `concepts/4-virtual-identity/authService.js` | Kept salted SHA-256. Accounts moved from a cookie to localStorage (with automatic migration). The session token is now checked on restore, so a forged cookie is rejected. Usernames are validated. |
+| 4. BananaApiClient | `concepts/3-interoperability/bananaApi.js` | Same endpoint and JSON contract. **Fake offline fallback removed.** Added: typed errors, timeout, request cancellation, image preloading, schema validation and a pure `checkAnswer()`. |
+| 5. TelemetryService | `concepts/2-event-driven-programming/telemetry.js` | Kept (observer of EventBus). Now also counts API errors and level results. |
 | 6. DiagnosticsSuite | `js/ui/diagnostics.js` | Kept the original 4 tests and added 6: API contract validation, answer validation, unlock rules, persistence, duplicate-window guard and level-generator determinism. |
-| 7. BambooGameEngine | `js/game/engine.js` + `levels.js` + `environment.js` + `pandaRenderer.js` + `input.js` | The falling-items catcher became a side-scrolling platformer. It keeps the rAF loop, delta time, particles and circle/box bomb collision, and adds: gravity, jumping (coyote time, jump buffer, variable height), double jump, one-way and moving platforms, rocks, ravines, checkpoints, 3 bomb types (static, rolling, falling), camera, gates and a state machine. |
+| 7. BambooGameEngine | `js/game/engine.js` + `levels.js` + `environment.js` + `pandaRenderer.js` + `concepts/2-event-driven-programming/input.js` | The falling-items catcher became a side-scrolling platformer. It keeps the rAF loop, delta time, particles and circle/box bomb collision, and adds: gravity, jumping (coyote time, jump buffer, variable height), double jump, one-way and moving platforms, rocks, ravines, checkpoints, 3 bomb types (static, rolling, falling), camera, gates and a state machine. |
 | Canvas panda | `js/game/pandaRenderer.js` | Full-body panda with idle (breathing and blinking), walk, jump, fall, dance, munch, hurt and shock poses. Its scarf colour changes per world. |
 | SVG welcome panda | `js/ui/mascot.js` | Rebuilt as a reusable component with moods (idle, thinking, happy, sad, wow, dance) and pupils that follow the mouse. Used beside the puzzle, on the title screen and on the completion screen. |
 | 8. UI controller | `js/ui/screens.js`, `js/ui/challenge.js`, `js/main.js` | Split into the presentation (screens), the API challenge flow (challenge) and orchestration (main). |
@@ -227,14 +238,14 @@ Title → **Banana API Live Demo** (shows the live request, open *View API JSON*
 
 ---
 
-## 7. Where each assessment theme lives in the code
+## 7. Where each assessment concept lives in the code
 
-| Theme | Look at |
-|---|---|
-| **Version control** | The modular structure (one responsibility per file) makes small, focused commits and feature branches practical, e.g. `feature/banana-api-client`, `feature/level-unlocks`, `fix/duplicate-modal`. |
-| **Event-driven programming** | `core/eventBus.js`. Engine events in `game/engine.js` (`game:bombHit`, `game:gateReached`, `level:completed`). Handlers in `ui/challenge.js` and `main.js` (`bindGameFlow`). DOM events in `game/input.js`. SFX react to events in `services/audio.js` (`bindEvents`). The live event stream is in System & Diagnostics. |
-| **Interoperability** | The **Banana API Lab** (`ui/lab.js`, `services/apiLog.js`) is the live demonstration. `services/bananaApi.js`: HTTPS GET with the Fetch API, a JSON contract, schema validation, timeout/abort, and an image from a remote server. The JSON inspector in the challenge window shows the exchange. |
-| **Virtual identity** | `services/authService.js` (salted SHA-256, session token check), `core/storage.js` (cookies vs localStorage, per-identity `ProgressStore`), the cookie consent banner and the identity panel in System & Diagnostics. A known limitation to discuss: it's client-side only. A production system would verify on a server with HttpOnly, Secure cookies. |
+| Concept | Folder | Also look at |
+|---|---|---|
+| **1. Version control** | `concepts/1-version-control/` | The repository's commit history, branches and pull requests on GitHub (see `EVIDENCE.md` once merged). The split into small, single-purpose files keeps each commit focused. `.gitignore` in the root. |
+| **2. Event-driven programming** | `concepts/2-event-driven-programming/` | Events sent in `js/game/engine.js` (`game:bombHit`, `game:gateReached`, `level:completed`). Handlers in `js/ui/challenge.js` and `js/main.js` (`bindGameFlow`). Sounds react in `js/services/audio.js`. The live event stream is in System & Diagnostics. |
+| **3. Interoperability** | `concepts/3-interoperability/` | The **Banana API Lab** (`js/ui/lab.js`) is the live demonstration. The JSON inspector in the challenge window shows the exchange. |
+| **4. Virtual identity** | `concepts/4-virtual-identity/` | Cookie consent banner and the identity panel in System & Diagnostics. Known limitation: it's client-side only. A production system would verify on a server with HttpOnly, Secure cookies. |
 
 ---
 
@@ -246,4 +257,4 @@ Title → **Banana API Live Demo** (shows the live request, open *View API JSON*
 - **Web platform APIs:** Fetch, AbortController, Web Crypto (SHA-256), Web Audio, Canvas 2D, localStorage, cookies (MDN Web Docs).
 - **Generative AI:** the upgrade (structure, rendering, UI and test code) was produced with the help of an LLM
   (Anthropic Claude), as allowed by the brief for code. All code was reviewed, run and tested before submission.
-  This is also noted in the header comment of `index.html`.
+  This is also noted in the header comment of `html/index.html`.
